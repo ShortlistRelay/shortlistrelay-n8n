@@ -93,7 +93,7 @@
         0
       ],
       "parameters": {
-        "jsCode": "const rules = {\n  \"hire_country\": {\n    \"enum\": [\n      \"US\",\n      \"GB\",\n      \"CA\",\n      \"IN\",\n      \"DE\",\n      \"FR\",\n      \"JP\",\n      \"PH\",\n      \"CO\",\n      \"ZA\"\n    ]\n  },\n  \"months\": {\n    \"minimum\": 1,\n    \"maximum\": 60\n  },\n  \"monthly_budget_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 100000000\n  },\n  \"hourly_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 10000\n  },\n  \"hire_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"ai_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency\": {\n    \"enum\": [\n      \"munzai\",\n      \"cience-1\",\n      \"cience-2\",\n      \"salesroads-2\"\n    ]\n  },\n  \"ai\": {\n    \"enum\": [\n      \"reply-1\",\n      \"reply-2\",\n      \"forge-1\"\n    ]\n  }\n};\nconst input = $input.first().json;\nconst args = {};\nfor (const [key, rule] of Object.entries(rules)) {\n  const v = input[key];\n  if (rule.enum ? !rule.enum.includes(v) : !Number.isInteger(v) || v < rule.minimum || v > rule.maximum) {\n    throw new Error('Check ' + key + ' in Edit scenario. Allowed values: ' + (rule.enum?.join(', ') ?? (rule.minimum + ' to ' + rule.maximum)));\n  }\n  args[key] = v;\n}\nreturn [{json: {jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'compare_sales_routes', arguments: args}}}];"
+        "jsCode": "const rules = {\n  \"hire_country\": {\n    \"enum\": [\n      \"US\",\n      \"GB\",\n      \"CA\",\n      \"IN\",\n      \"DE\",\n      \"FR\",\n      \"JP\",\n      \"PH\",\n      \"CO\",\n      \"ZA\"\n    ]\n  },\n  \"months\": {\n    \"minimum\": 1,\n    \"maximum\": 60\n  },\n  \"monthly_budget_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 100_000_000\n  },\n  \"hourly_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 10000\n  },\n  \"hire_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"ai_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency\": {\n    \"enum\": [\n      \"munzai\",\n      \"cience-1\",\n      \"cience-2\",\n      \"salesroads-2\"\n    ]\n  },\n  \"ai\": {\n    \"enum\": [\n      \"reply-1\",\n      \"reply-2\",\n      \"forge-1\"\n    ]\n  }\n};\nconst input = $input.first().json;\nconst args = {};\nfor (const [key, rule] of Object.entries(rules)) {\n  const v = input[key];\n  if (rule.enum ? !rule.enum.includes(v) : !Number.isInteger(v) || v < rule.minimum || v > rule.maximum) {\n    throw new Error('Check ' + key + ' in Edit scenario. Allowed values: ' + (rule.enum?.join(', ') ?? (rule.minimum + ' to ' + rule.maximum)));\n  }\n  args[key] = v;\n}\nreturn [{json: {jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'compare_sales_routes', arguments: args}}}];"
       }
     },
     {
@@ -139,8 +139,8 @@
         -290
       ],
       "parameters": {
-        "content": "## 1. Configure your scenario\nSet **hire_country** to US, GB, CA, IN, DE, FR, JP, PH, CO or ZA. Enter whole months (1–60), monthly USD, owner USD/hour and management hours per week. Choose agency (munzai, cience-1, cience-2, salesroads-2) and AI (reply-1, reply-2, forge-1).\n\nRun manually. No API key required.",
-        "height": 225,
+        "content": "## 1. Configure your scenario\nSet **hire_country** to US, GB, CA, IN, DE, FR, JP, PH, CO or ZA. Enter whole months (1–60), monthly USD, owner USD/hour and management hours per week. Choose agency (munzai, cience-1, cience-2, salesroads-2) and AI (reply-1, reply-2, forge-1).\n\nRun manually. No API key required. Any extra fields are excluded before sending.",
+        "height": 260,
         "width": 645,
         "color": 5
       }
@@ -155,8 +155,8 @@
         -290
       ],
       "parameters": {
-        "content": "## 2. Review the final node\nCompare total costs and time commitments. A positive balance means budget remains. Different routes deliver different work.\n\nOnly the validated fields go to [ShortlistRelay](https://shortlistrelay.com/developers). No emails are sent. ShortlistRelay may earn referral fees.",
-        "height": 225,
+        "content": "## 2. Review the final node\nCompare total costs and time commitments. A positive balance means budget remains. A shortfall is rounded up to whole USD per month. Different routes deliver different work.\n\nOnly the validated fields go to [ShortlistRelay](https://shortlistrelay.com/developers). No emails are sent. ShortlistRelay may earn referral fees.",
+        "height": 260,
         "width": 575,
         "color": 4
       }
