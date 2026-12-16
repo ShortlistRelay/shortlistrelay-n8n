@@ -1,0 +1,231 @@
+{
+  "name": "Compare SDR hiring, agency and AI costs with ShortlistRelay",
+  "nodes": [
+    {
+      "id": "0a560f77-3cf8-4238-88c1-1f0575b6f70b",
+      "name": "Run a scenario",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "de519899-51ad-46e6-9d3d-a795a8ef7b58",
+      "name": "Edit scenario",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f50d199-5f8a-4e50-b4c5-07e62b7367a0",
+              "name": "hire_country",
+              "value": "PH",
+              "type": "string"
+            },
+            {
+              "id": "14d03d87-7ff0-4c2d-81a2-0dfb71593c0a",
+              "name": "months",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "7e2297de-8cd0-4658-84b6-f813c5dc51b7",
+              "name": "monthly_budget_usd",
+              "value": 3000,
+              "type": "number"
+            },
+            {
+              "id": "2c7539ac-b4e3-41d6-8a6a-56703adaf0a9",
+              "name": "hourly_usd",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "00cf189c-57b4-4eeb-a082-a8b603dd2b12",
+              "name": "hire_hours_week",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "fe00770b-0cf3-4f35-9d75-a01bd8932bb9",
+              "name": "agency_hours_week",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "4283f62d-e0bb-4197-a776-18585b97724d",
+              "name": "ai_hours_week",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "948f5195-fadb-4b53-921b-1f5f6e65d427",
+              "name": "agency",
+              "value": "munzai",
+              "type": "string"
+            },
+            {
+              "id": "52c0bfee-f822-42a2-ad90-a12ed8b7526f",
+              "name": "ai",
+              "value": "reply-1",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "515ec07f-4800-4cb5-a525-054485cc68c5",
+      "name": "Validate and select inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const rules = {\n  \"hire_country\": {\n    \"enum\": [\n      \"US\",\n      \"GB\",\n      \"CA\",\n      \"IN\",\n      \"DE\",\n      \"FR\",\n      \"JP\",\n      \"PH\",\n      \"CO\",\n      \"ZA\"\n    ]\n  },\n  \"months\": {\n    \"minimum\": 1,\n    \"maximum\": 60\n  },\n  \"monthly_budget_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 100000000\n  },\n  \"hourly_usd\": {\n    \"minimum\": 0,\n    \"maximum\": 10000\n  },\n  \"hire_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"ai_hours_week\": {\n    \"minimum\": 0,\n    \"maximum\": 168\n  },\n  \"agency\": {\n    \"enum\": [\n      \"munzai\",\n      \"cience-1\",\n      \"cience-2\",\n      \"salesroads-2\"\n    ]\n  },\n  \"ai\": {\n    \"enum\": [\n      \"reply-1\",\n      \"reply-2\",\n      \"forge-1\"\n    ]\n  }\n};\nconst input = $input.first().json;\nconst args = {};\nfor (const [key, rule] of Object.entries(rules)) {\n  const v = input[key];\n  if (rule.enum ? !rule.enum.includes(v) : !Number.isInteger(v) || v < rule.minimum || v > rule.maximum) {\n    throw new Error('Check ' + key + ' in Edit scenario. Allowed values: ' + (rule.enum?.join(', ') ?? (rule.minimum + ' to ' + rule.maximum)));\n  }\n  args[key] = v;\n}\nreturn [{json: {jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'compare_sales_routes', arguments: args}}}];"
+      }
+    },
+    {
+      "id": "e24a9c89-659b-4af3-83fc-5facdddc49ed",
+      "name": "Fetch ShortlistRelay data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://shortlistrelay.com/mcp",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "ad60418e-fd57-4dce-ba55-9f05217518b4",
+      "name": "Review costs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst data = response.result?.structuredContent;\nif (response.error || response.result?.isError || !data) throw new Error('Scenario unavailable. Verify the inputs and try again.');\nif (!Array.isArray(data.estimates) || data.estimates.length !== 3) throw new Error('Expected three route estimates');\nif (data.estimates.some(row => !Number.isFinite(row.total_usd) || !Number.isFinite(row.remaining_usd))) throw new Error('Incomplete estimate');\nreturn data.estimates.map(row => ({json: {\n  route: row.route, benchmark: row.benchmark,\n  period_months: data.months, period_budget_usd: data.budget_usd,\n  total_usd: row.total_usd, monthly_average_usd: row.monthly_usd,\n  budget_balance_usd: row.remaining_usd, within_budget: row.remaining_usd >= 0,\n  additional_monthly_budget_usd: Math.ceil(Math.max(0, -row.remaining_usd) / data.months),\n  base_usd: row.base_usd, setup_usd: row.one_time_usd, management_usd: row.management_usd,\n  extras_usd: row.extras_usd, source_url: row.source_url, checked_date: row.checked_date,\n  assumptions: data.assumptions, calculator_url: data.calculator_url\n}}));"
+      }
+    },
+    {
+      "id": "96cfd869-c53d-4eea-8959-d24acd67b07f",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -290
+      ],
+      "parameters": {
+        "content": "## 1. Configure your scenario\nSet **hire_country** to US, GB, CA, IN, DE, FR, JP, PH, CO or ZA. Enter whole months (1–60), monthly USD, owner USD/hour and management hours per week. Choose agency (munzai, cience-1, cience-2, salesroads-2) and AI (reply-1, reply-2, forge-1).\n\nRun manually. No API key required.",
+        "height": 225,
+        "width": 645,
+        "color": 5
+      }
+    },
+    {
+      "id": "403f841a-0a2d-4707-bd95-ae53f525c807",
+      "name": "Interpret results",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        605,
+        -290
+      ],
+      "parameters": {
+        "content": "## 2. Review the final node\nCompare total costs and time commitments. A positive balance means budget remains. Different routes deliver different work.\n\nOnly the validated fields go to [ShortlistRelay](https://shortlistrelay.com/developers). No emails are sent. ShortlistRelay may earn referral fees.",
+        "height": 225,
+        "width": 575,
+        "color": 4
+      }
+    },
+    {
+      "id": "40ec01ec-998e-4c39-a601-7a4a04142cc8",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -535,
+        -290
+      ],
+      "parameters": {
+        "content": "## Compare three ways to run outbound sales\nFor founders deciding whether to hire, outsource or use AI. Compare three benchmarks against a single spending cap. See the monthly increase needed to cover an overrun.\n\n1. Open **Edit scenario** and adjust the sample.\n2. Click **Execute workflow**.\n3. Open **Review costs** and select Table.\n\nUses built-in nodes and a public HTTPS endpoint. Invalid inputs stop before the request. On a timeout or service error, check connectivity and rerun. Tested on n8n 2.49.9.",
+        "width": 405,
+        "height": 440,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Run a scenario": {
+      "main": [
+        [
+          {
+            "node": "Edit scenario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit scenario": {
+      "main": [
+        [
+          {
+            "node": "Validate and select inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and select inputs": {
+      "main": [
+        [
+          {
+            "node": "Fetch ShortlistRelay data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch ShortlistRelay data": {
+      "main": [
+        [
+          {
+            "node": "Review costs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
